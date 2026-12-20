@@ -3,20 +3,32 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Infinity EarthOS — The Planet's Digital Brain</title>
-  <meta name="description" content="AI-powered digital twin of Earth that continuously monitors and predicts environmental changes, natural disasters, climate risks, water shortages, forest fires, agricultural stress, and pollution." />
-  <meta property="og:title" content="Infinity EarthOS — The Planet's Digital Brain" />
-  <meta property="og:description" content="Interactive planetary digital twin combining live Earth observation feeds, atmospheric monitoring, and AI-powered climate risk simulation." />
+  <title>Infinity EarthOS — The Planet's Digital Brain | Cloud Dynasty</title>
+  <meta name="description" content="Cloud Dynasty presents Infinity EarthOS — an interactive digital twin of Earth combining live satellite observation, climate intelligence, and scenario modeling. Beyond Boundaries, Beyond Time." />
+  <meta property="og:title" content="Infinity EarthOS — Cloud Dynasty" />
+  <meta property="og:description" content="Built on Vision, United by Purpose, Defined by Infinity. Live planetary telemetry, 3D digital twin, and multi-domain environmental intelligence." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Clean 3-zone top bar -->
+  <!-- Subtle celestial scroll progress indicator -->
+  <div class="cd-scroll-progress" aria-hidden="true"><div class="cd-scroll-bar" id="scrollProgressBar"></div></div>
+
+  <!-- Clean 3-zone Transparent Midnight Glass top bar -->
   <header class="cd-header" id="header">
     <div class="container header-inner">
-      <a href="#entrance" class="brand-wordmark">Infinity EarthOS</a>
+      <a href="#entrance" class="brand-wordmark" aria-label="Cloud Dynasty — Infinity EarthOS">
+        <svg class="cd-emblem" viewBox="0 0 32 32" width="24" height="24" fill="none" aria-hidden="true">
+          <path d="M16 3L28 16L16 29L4 16L16 3Z" stroke="#AAB7C8" stroke-width="1.15" />
+          <path d="M9.5 16C9.5 13.5 11.7 12.2 13.6 13.8L18.4 18.2C20.3 19.8 22.5 18.5 22.5 16C22.5 13.5 20.3 12.2 18.4 13.8L13.6 18.2C11.7 19.8 9.5 18.5 9.5 16Z" stroke="#C8A96B" stroke-width="1.4" stroke-linecap="round" />
+        </svg>
+        <span class="brand-stack">
+          <span class="brand-name">Infinity EarthOS</span>
+          <span class="brand-parent">Cloud Dynasty</span>
+        </span>
+      </a>
       <nav class="nav" id="nav" aria-label="Primary navigation">
         <a href="#dashboard" class="nav-link active">Command</a>
         <a href="#twin" class="nav-link">Digital Twin</a>
@@ -42,16 +54,17 @@
       </div>
       <div class="container hero-inner">
         <div class="hero-content">
-          <p class="eyebrow">Cloud Dynasty · Planetary Intelligence</p>
+          <p class="eyebrow">01 · The Entrance — Cloud Dynasty</p>
           <h1 class="hero-title">Infinity EarthOS</h1>
           <p class="hero-tagline">The Planet's Digital Brain</p>
           <p class="hero-desc">
-            A unified digital twin of Earth combining live satellite hazard feeds, global atmospheric telemetry, and AI-powered risk simulation to help humanity understand and protect our planet.
+            Built on Vision, United by Purpose, Defined by Infinity. A unified digital twin of Earth combining live satellite hazard feeds, global atmospheric telemetry, and structured risk simulation.
           </p>
           <div class="hero-actions">
             <a href="#dashboard" class="btn-primary">Open Live Twin</a>
-            <a href="#scenarios" class="btn-text">Explore Scenario Studio</a>
+            <a href="#light-realm" class="btn-text">Discover the Vision ↗</a>
           </div>
+          <p class="hero-signature">Beyond Boundaries. Beyond Time.</p>
         </div>
       </div>
     </section>
@@ -69,7 +82,12 @@
           </div>
           <div class="sync-controls">
             <span class="sync-meta" id="syncTimestamp">Loading live feeds…</span>
-            <a href="/api/export.csv" class="btn-subtle" download>Export CSV</a>
+            <div class="report-bar" role="group" aria-label="Export live report">
+              <a href="/api/export.csv" class="btn-subtle" download>CSV</a>
+              <a href="/api/report.md" class="btn-subtle" download>Report .md</a>
+              <a href="/api/report.json" class="btn-subtle" download>Data .json</a>
+              <button type="button" class="btn-subtle" id="printReportBtn">Print / PDF</button>
+            </div>
             <button type="button" class="btn-subtle" id="refreshBtn">Refresh Feeds</button>
           </div>
         </div>
@@ -103,6 +121,18 @@
         <!-- Asymmetric Split Console: Interactive 3D Globe + Inspector/Signals/Watchlist -->
         <div class="console-grid">
           <div class="globe-stage">
+            <form class="explorer-bar" id="explorerSearchForm" role="search" aria-label="Search global places">
+              <input
+                type="search"
+                id="explorerSearchInput"
+                class="input-clean explorer-input"
+                placeholder="Search any city, state, country, or basin to inspect live telemetry…"
+                autocomplete="off"
+                aria-label="Search geographic location"
+              />
+              <button type="submit" class="btn-subtle" id="explorerSearchBtn">Locate</button>
+              <div class="explorer-results" id="explorerResults" hidden role="listbox" aria-label="Search results"></div>
+            </form>
             <div class="stage-toolbar">
               <div class="segmented" id="layerFilterBar" role="tablist" aria-label="Planetary hazard layers">
                 <button type="button" class="seg-btn active" data-layer="all">All</button>
@@ -259,6 +289,7 @@
               <button type="button" class="seg-btn active" data-domain="atmosphere">Atmosphere</button>
               <button type="button" class="seg-btn" data-domain="ocean">Ocean &amp; Marine</button>
               <button type="button" class="seg-btn" data-domain="water">Water &amp; Agro</button>
+              <button type="button" class="seg-btn" data-domain="ranking">Risk Ranking</button>
               <button type="button" class="seg-btn" data-domain="compare">Compare</button>
             </div>
           </div>
@@ -327,6 +358,27 @@
             </div>
           </div>
 
+          <div id="domainRanking" hidden>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Rank</th>
+                    <th>Location</th>
+                    <th>Domain</th>
+                    <th class="num">Key Reading</th>
+                    <th>Source</th>
+                    <th>Freshness</th>
+                    <th class="num">Stress Score</th>
+                  </tr>
+                </thead>
+                <tbody id="rankingTableBody">
+                  <tr><td colspan="7" class="table-empty">Ranking live stations, marine zones, and basins…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
           <div id="domainCompare" hidden>
             <div class="compare-controls">
               <div class="field">
@@ -390,10 +442,10 @@
     <!-- AI Scenario Stress Studio -->
     <section class="section" id="scenarios">
       <div class="container">
-        <p class="eyebrow">04. Scenario Studio</p>
+        <p class="eyebrow">05. Scenario Studio</p>
         <h2 class="section-title">What-If &amp; Stress Simulation</h2>
         <p class="section-desc">
-          Configure regional climate anomalies and run a structured AI-powered cascading-risk simulation across water, fire, agriculture, health, and infrastructure.
+          Compare two configurations deterministically without AI keys, or run a structured Gemini cascading-risk synthesis when configured.
         </p>
 
         <div class="preset-row" id="scenarioPresets"></div>
@@ -466,7 +518,9 @@
             </div>
 
             <div class="form-actions">
-              <button type="submit" class="btn-primary" id="runScenarioBtn">Run Simulation</button>
+              <button type="submit" class="btn-primary" id="runScenarioBtn">Run AI Simulation</button>
+              <button type="button" class="btn-subtle" id="pinBaselineBtn">Save as Baseline A</button>
+              <button type="button" class="btn-subtle" id="compareScenarioBtn">Compare A vs B</button>
               <button type="button" class="btn-subtle" id="resetScenarioBtn">Reset</button>
             </div>
           </form>
@@ -521,15 +575,88 @@
             <p>Continuous recalibration as new satellite observations and real-world response outcomes arrive.</p>
           </div>
         </div>
+
+        <!-- Live Snapshot History Strip -->
+        <div class="intel-section-block">
+          <div class="intel-block-head">
+            <div>
+              <p class="eyebrow">Observed Change Tracker</p>
+              <h3 class="intel-block-title">Live Snapshot History</h3>
+            </div>
+            <span class="meta-text" id="snapshotHistoryMeta">Awaiting sync history…</span>
+          </div>
+          <div class="history-strip" id="snapshotHistoryStrip">
+            <p class="signal-empty">Recording rolling in-memory telemetry snapshots from this server session.</p>
+          </div>
+        </div>
+
+        <!-- Deterministic Compound Hazard Corridors -->
+        <div class="intel-section-block">
+          <div class="intel-block-head">
+            <div>
+              <p class="eyebrow">Deterministic Spatial Clustering</p>
+              <h3 class="intel-block-title">Compound Hazard Corridors</h3>
+            </div>
+            <span class="meta-text" id="corridorsCount">Haversine proximity (1,200 km) &amp; threshold rules</span>
+          </div>
+          <div class="corridors-grid" id="corridorsList">
+            <p class="signal-empty">Evaluating live feeds for overlapping hazard and stress signals…</p>
+          </div>
+        </div>
+
+        <!-- Interactive Environmental Knowledge Graph -->
+        <div class="intel-section-block">
+          <div class="intel-block-head">
+            <div>
+              <p class="eyebrow">System Provenance &amp; Coupling</p>
+              <h3 class="intel-block-title">Interactive Environmental Knowledge Graph</h3>
+            </div>
+            <span class="meta-text" id="knowledgeGraphCaption">Hover or click any node to trace live links.</span>
+          </div>
+          <div class="kg-wrap" id="knowledgeGraphWrap">
+            <p class="signal-empty">Building live systems graph from active feeds, Earth layers, agents, and corridors…</p>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- The Light Realm — Signature Contrast Section -->
+    <section class="light-realm" id="light-realm" aria-label="Cloud Dynasty Founding Philosophy">
+      <div class="container light-realm-inner">
+        <p class="light-eyebrow">A Different Dimension · 07</p>
+        <h2 class="light-title">
+          Not everything extraordinary lives in darkness.<br />
+          <em>Some things are born in light.</em>
+        </h2>
+        <p class="light-desc">
+          A space dedicated to clarity, imagination, and the limitless possibilities of creation.
+        </p>
+        <blockquote class="light-manifesto">
+          <span class="manifesto-upper">We were never made to fit the sky.</span>
+          <span class="manifesto-italic">We were made to redefine infinity.</span>
+          <cite class="manifesto-cite">Cloud Dynasty · Founding Philosophy</cite>
+        </blockquote>
+        <div class="light-actions">
+          <a href="#dashboard" class="light-btn">Return to Live Command ↗</a>
+          <a href="#architecture" class="light-link">Explore System Architecture</a>
+        </div>
       </div>
     </section>
   </main>
 
   <footer class="cd-footer">
     <div class="container footer-inner">
-      <span class="footer-brand">Infinity EarthOS</span>
-      <p class="footer-copy">Cloud Dynasty · Planetary Digital Twin · Beyond Boundaries. Beyond Time.</p>
-      <p class="footer-note">Data sources: NASA EONET · USGS Earthquake Hazards · Open-Meteo</p>
+      <div class="footer-manifesto-row">
+        <div>
+          <p class="footer-eyebrow">The Dynasty Manifesto</p>
+          <p class="footer-copy">Built on Vision. United by Purpose. Defined by Infinity.</p>
+        </div>
+        <p class="footer-note">Live sources: NASA EONET · USGS Earthquake Hazards · Open-Meteo</p>
+      </div>
+      <div class="footer-monument" aria-label="Cloud Dynasty">CLOUD DYNASTY</div>
+      <div class="footer-bottom-bar">
+        <span>Infinity EarthOS — The Planet's Digital Brain</span>
+        <span>Beyond Boundaries. Beyond Time.</span>
+      </div>
     </div>
   </footer>
 

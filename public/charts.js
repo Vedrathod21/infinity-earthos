@@ -191,3 +191,104 @@ export function renderRiskTrajectoryChart(container, horizon = "7d") {
     </svg>
   `;
 }
+
+export function renderRegionalTimelineChart(container, timeline) {
+  if (!container) return;
+  const days = Array.isArray(timeline?.days) ? timeline.days : [];
+  if (!days.length) {
+    container.innerHTML = `<p class="meta-text">No daily timeline readings available for this coordinate.</p>`;
+    return;
+  }
+
+  const w = 360;
+  const h = 158;
+  const padL = 30;
+  const padR = 10;
+  const padT = 18;
+  const padB = 26;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+
+  const temps = days.flatMap((d) => [d.tempMaxC, d.tempMinC]).filter(Number.isFinite);
+  const tMin = temps.length ? Math.floor(Math.min(...temps) - 2) : 0;
+  const tMax = temps.length ? Math.ceil(Math.max(...temps) + 2) : 35;
+  const tSpan = Math.max(4, tMax - tMin);
+
+  const precips = days.map((d) => (Number.isFinite(d.precipMm) ? d.precipMm : 0));
+  const pMax = Math.max(10, ...precips);
+
+  const toX = (i) => padL + (days.length === 1 ? plotW / 2 : (i / (days.length - 1)) * plotW);
+  const toY = (v) => padT + ((tMax - v) / tSpan) * plotH;
+
+  const forecastStartIdx = days.findIndex((d) => d.kind === "forecast");
+  const splitX = forecastStartIdx > 0 ? (toX(forecastStartIdx - 1) + toX(forecastStartIdx)) / 2 : null;
+
+  const barW = Math.max(3, Math.min(10, plotW / days.length - 2));
+  const precipBars = days
+    .map((d, i) => {
+      const p = Number.isFinite(d.precipMm) ? d.precipMm : 0;
+      if (p <= 0) return "";
+      const bh = (p / pMax) * (plotH * 0.42);
+      const x = toX(i) - barW / 2;
+      const y = padT + plotH - bh;
+      const fill = d.kind === "forecast" ? "rgba(120,169,219,0.45)" : "rgba(120,169,219,0.28)";
+      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" fill="${fill}"><title>${d.date} (${d.kind}): ${p} mm precip</title></rect>`;
+    })
+    .join("");
+
+  const maxLinePts = days
+    .map((d, i) => (Number.isFinite(d.tempMaxC) ? `${toX(i).toFixed(1)},${toY(d.tempMaxC).toFixed(1)}` : null))
+    .filter(Boolean);
+  const minLinePts = days
+    .map((d, i) => (Number.isFinite(d.tempMinC) ? `${toX(i).toFixed(1)},${toY(d.tempMinC).toFixed(1)}` : null))
+    .filter(Boolean);
+
+  const yMid = Math.round((tMin + tMax) / 2);
+  const grid = [tMin, yMid, tMax]
+    .map((val) => {
+      const y = toY(val);
+      return `
+        <line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="rgba(170,183,200,0.12)" stroke-width="1" />
+        <text x="${padL - 5}" y="${(y + 3).toFixed(1)}" text-anchor="end" fill="#929CAB" font-family="IBM Plex Mono, monospace" font-size="8.5">${val}°</text>
+      `;
+    })
+    .join("");
+
+  const firstLbl = days[0].date.slice(5);
+  const lastLbl = days[days.length - 1].date.slice(5);
+  const todayMarker =
+    splitX !== null
+      ? `
+        <line x1="${splitX.toFixed(1)}" y1="${padT}" x2="${splitX.toFixed(1)}" y2="${padT + plotH}" stroke="#C8A96B" stroke-width="1" stroke-dasharray="3 3" opacity="0.65" />
+        <text x="${splitX.toFixed(1)}" y="${padT - 5}" text-anchor="middle" fill="#C8A96B" font-family="IBM Plex Mono, monospace" font-size="8">Today</text>
+      `
+      : "";
+
+  const s = timeline.summary || {};
+  const balText = (v) => (Number.isFinite(v) ? `${v > 0 ? "+" : ""}${v} mm` : "—");
+  const shiftText = Number.isFinite(s.tempShiftC) ? `${s.tempShiftC > 0 ? "+" : ""}${s.tempShiftC}°C` : "—";
+
+  container.innerHTML = `
+    <div class="tl-head">
+      <span class="tl-kicker">14d Past → 7d Forecast (Open-Meteo)</span>
+      <span class="tl-legend">
+        <span><i class="tl-swatch gold"></i>Temp Max/Min</span>
+        <span><i class="tl-swatch blue"></i>Precip</span>
+      </span>
+    </div>
+    <svg viewBox="0 0 ${w} ${h}" class="timeline-svg" role="img" aria-label="21-day observed and forecast temperature and precipitation chart">
+      ${grid}
+      ${todayMarker}
+      ${precipBars}
+      ${maxLinePts.length ? `<polyline points="${maxLinePts.join(" ")}" fill="none" stroke="#C8A96B" stroke-width="1.6" />` : ""}
+      ${minLinePts.length ? `<polyline points="${minLinePts.join(" ")}" fill="none" stroke="#E5DEC9" stroke-width="1.1" stroke-opacity="0.65" stroke-dasharray="3 2" />` : ""}
+      <text x="${padL}" y="${h - 8}" text-anchor="start" fill="#929CAB" font-family="IBM Plex Mono, monospace" font-size="8.5">${firstLbl}</text>
+      <text x="${w - padR}" y="${h - 8}" text-anchor="end" fill="#929CAB" font-family="IBM Plex Mono, monospace" font-size="8.5">${lastLbl}</text>
+    </svg>
+    <div class="tl-stats">
+      <div><span>Past Balance</span><strong class="tabular">${balText(s.pastWaterBalanceMm)}</strong></div>
+      <div><span>7d Balance</span><strong class="tabular">${balText(s.forecastWaterBalanceMm)}</strong></div>
+      <div><span>Max Temp Δ</span><strong class="tabular">${shiftText}</strong></div>
+    </div>
+  `;
+}

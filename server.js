@@ -2,6 +2,7 @@ import express from "express";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
 import { feature } from "topojson-client";
 import {
   getLiveTelemetry,
@@ -20,12 +21,30 @@ import {
   neutralizeCsvCell,
   createRateLimiter,
 } from "./server/security.js";
+import {
+  detectCompoundCorridors,
+  buildKnowledgeGraph,
+  generateMarkdownReport,
+} from "./server/intelligence.js";
+import {
+  geocodePlace,
+  getRegionalTimeline,
+  computeScenarioSensitivity,
+} from "./server/explorer.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const require = createRequire(import.meta.url);
 const publicDir = path.join(__dirname, "public");
-const imagesDir = path.join(__dirname, "src", "assets", "images");
-const worldAtlasPath = path.join(__dirname, "node_modules", "world-atlas", "countries-110m.json");
+const imagesDir = path.join(__dirname, "public", "assets", "images");
+const fallbackImagesDir = path.join(__dirname, "src", "assets", "images");
+const worldAtlasPath = (() => {
+  try {
+    return require.resolve("world-atlas/countries-110m.json");
+  } catch {
+    return path.join(__dirname, "node_modules", "world-atlas", "countries-110m.json");
+  }
+})();
 
 let cachedWorldGeoJson = null;
 function loadWorldGeoJson() {
@@ -39,6 +58,7 @@ function loadWorldGeoJson() {
 
 const app = express();
 app.disable("x-powered-by");
+app.set("trust proxy", 1);
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = "0.0.0.0";
 
@@ -48,6 +68,7 @@ const probeRateLimit = createRateLimiter({ windowMs: 60_000, max: 60 });
 app.use(applySecurityHeaders);
 app.use(express.json({ limit: "64kb" }));
 app.use("/assets/images", express.static(imagesDir, { maxAge: "7d" }));
+app.use("/assets/images", express.static(fallbackImagesDir, { maxAge: "7d" }));
 app.use(express.static(publicDir));
 
 app.get("/api/health", async (req, res) => {
@@ -125,6 +146,76 @@ app.get("/api/export.csv", async (req, res) => {
   }
 });
 
+app.get("/api/intelligence", async (req, res) => {
+  try {
+    const telemetry = await getLiveTelemetry(false);
+    const agents = getPublicAgentCatalog(telemetry);
+    const corridors = detectCompoundCorridors(telemetry);
+    const graph = buildKnowledgeGraph(telemetry, agents, corridors);
+    return res.json({
+      updatedAt: telemetry.updatedAt,
+      corridors,
+      graph,
+      history: telemetry.history || [],
+      aiConfigured: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim()),
+    });
+  } catch (err) {
+    return res.status(502).json({ error: err?.message || "Failed to compute spatial intelligence." });
+  }
+});
+
+app.get("/api/report.md", async (req, res) => {
+  try {
+    const telemetry = await getLiveTelemetry(false);
+    const agents = getPublicAgentCatalog(telemetry);
+    const corridors = detectCompoundCorridors(telemetry);
+    const aiConfigured = Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim());
+    const markdown = generateMarkdownReport(telemetry, corridors, agents, aiConfigured);
+    const stamp = new Date().toISOString().slice(0, 10);
+    res.setHeader("Content-Type", "text/markdown; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="infinity-earthos-report-${stamp}.md"`);
+    return res.send(markdown);
+  } catch (err) {
+    return res.status(502).json({ error: err?.message || "Failed to generate Markdown report." });
+  }
+});
+
+app.get("/api/report.json", async (req, res) => {
+  try {
+    const telemetry = await getLiveTelemetry(false);
+    const agents = getPublicAgentCatalog(telemetry);
+    const corridors = detectCompoundCorridors(telemetry);
+    const graph = buildKnowledgeGraph(telemetry, agents, corridors);
+    const stamp = new Date().toISOString().slice(0, 10);
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="infinity-earthos-report-${stamp}.json"`);
+    return res.send(
+      JSON.stringify(
+        {
+          product: "Infinity EarthOS",
+          brand: "Cloud Dynasty",
+          generatedAt: new Date().toISOString(),
+          aiConfigured: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim()),
+          snapshotTimestamp: telemetry.updatedAt,
+          summary: telemetry.summary,
+          sourceHealth: telemetry.sourceHealth,
+          corridors,
+          agents,
+          graph,
+          events: telemetry.events,
+          stations: telemetry.stations,
+          oceanStations: telemetry.oceanStations,
+          agroBasins: telemetry.agroBasins,
+        },
+        null,
+        2
+      )
+    );
+  } catch (err) {
+    return res.status(502).json({ error: err?.message || "Failed to generate JSON report." });
+  }
+});
+
 app.get("/api/agents", async (req, res) => {
   try {
     const telemetry = await getLiveTelemetry(false).catch(() => null);
@@ -164,6 +255,54 @@ app.get("/api/region", probeRateLimit, async (req, res) => {
     return res.json(data);
   } catch (err) {
     return res.status(err?.statusCode || 502).json({ error: err?.message || "Regional query failed." });
+  }
+});
+
+app.get("/api/search", probeRateLimit, async (req, res) => {
+  try {
+    const result = await geocodePlace(String(req.query.q || ""));
+    return res.json(result);
+  } catch (err) {
+    return res.status(err?.statusCode || 502).json({ error: err?.message || "Place search failed." });
+  }
+});
+
+app.get("/api/timeline", probeRateLimit, async (req, res) => {
+  const lat = Number(req.query.lat);
+  const lon = Number(req.query.lon);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+    return res.status(400).json({ error: "Valid latitude (-90..90) and longitude (-180..180) are required." });
+  }
+  try {
+    const timeline = await getRegionalTimeline(lat, lon);
+    return res.json(timeline);
+  } catch (err) {
+    return res.status(err?.statusCode || 502).json({ error: err?.message || "Timeline query failed." });
+  }
+});
+
+app.post("/api/scenario/compare", probeRateLimit, (req, res) => {
+  try {
+    const body = req.body || {};
+    const scenarioA = computeScenarioSensitivity({ ...body.scenarioA, label: "Scenario A" });
+    const scenarioB = computeScenarioSensitivity({ ...body.scenarioB, label: "Scenario B" });
+    return res.json({
+      kind: "deterministic_comparison",
+      generatedAt: new Date().toISOString(),
+      scenarioA,
+      scenarioB,
+      deltaStressIndex: scenarioB.stressIndex - scenarioA.stressIndex,
+      domainDeltas: {
+        heat: scenarioB.domains.heat - scenarioA.domains.heat,
+        waterDeficit: scenarioB.domains.waterDeficit - scenarioA.domains.waterDeficit,
+        fireAridity: scenarioB.domains.fireAridity - scenarioA.domains.fireAridity,
+        cropStress: scenarioB.domains.cropStress - scenarioA.domains.cropStress,
+        floodSurge: scenarioB.domains.floodSurge - scenarioA.domains.floodSurge,
+      },
+      limitation: "Deterministic rule-based sensitivity comparison — NOT an AI synthesis or GCM simulation.",
+    });
+  } catch (err) {
+    return res.status(err?.statusCode || 400).json({ error: err?.message || "Invalid comparison parameters." });
   }
 });
 
@@ -252,6 +391,10 @@ app.use((req, res, next) => {
   return next();
 });
 
-app.listen(PORT, HOST, () => {
-  console.log(`[EARTHOS] Serving Infinity EarthOS at http://${HOST}:${PORT}`);
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, HOST, () => {
+    console.log(`[EARTHOS] Serving Infinity EarthOS at http://${HOST}:${PORT}`);
+  });
+}
+
+export default app;

@@ -4,7 +4,12 @@
  */
 
 import { EarthGlobe, LAYER_COLORS } from "./globe.js";
-import { renderSystemRadarChart, renderRiskTrajectoryChart } from "./charts.js";
+import {
+  renderSystemRadarChart,
+  renderRiskTrajectoryChart,
+  renderRegionalTimelineChart,
+} from "./charts.js";
+import { renderKnowledgeGraph } from "./graph.js";
 
 // ---------------------------------------------------------------------------
 // Core testable pure functions (preserved for tests/earthos.test.js)
@@ -930,6 +935,9 @@ function renderInspectorHtml({ id, kindLabel, kicker, title, lat, lon, detail, s
       <div class="insp-coords tabular">${esc(formatCoord(lat, lon))}${detail ? ` · ${esc(detail)}` : ""}</div>
     </div>
     ${condBlock}
+    <div class="timeline-box" id="inspectorTimeline">
+      <p class="meta-text">Loading 21-day observed → forecast timeline…</p>
+    </div>
     <div class="insp-actions">
       <button type="button" class="btn-primary" id="generateBriefingBtn" ${briefingState?.loading ? "disabled" : ""}>
         ${briefingState?.loading ? "Analyzing…" : "AI Briefing"}
@@ -955,12 +963,43 @@ function renderInspectorHtml({ id, kindLabel, kicker, title, lat, lon, detail, s
     const btn = document.getElementById("pinWatchlistBtn");
     if (btn) btn.textContent = isPinned(id) ? "Remove Pin" : "Pin to Watchlist";
   });
+
+  if (Number.isFinite(lat) && Number.isFinite(lon)) {
+    loadInspectorTimeline(id, lat, lon);
+  }
 }
 
 async function fetchLocalConditions(lat, lon) {
   const res = await fetch(`/api/region?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`);
   if (!res.ok) throw new Error("Regional atmospheric probe failed.");
   return await res.json();
+}
+
+const timelineCache = new Map();
+
+async function loadInspectorTimeline(itemId, lat, lon) {
+  const box = document.getElementById("inspectorTimeline");
+  if (!box) return;
+  const cacheKey = `${Number(lat).toFixed(2)},${Number(lon).toFixed(2)}`;
+  if (timelineCache.has(cacheKey)) {
+    renderRegionalTimelineChart(box, timelineCache.get(cacheKey));
+    return;
+  }
+  try {
+    const res = await fetch(`/api/timeline?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`);
+    if (!res.ok) throw new Error("Timeline unavailable");
+    const data = await res.json();
+    timelineCache.set(cacheKey, data);
+    const activeId =
+      state.selectedItem?.kind === "station"
+        ? `station-${state.selectedItem.data.id}`
+        : state.selectedItem?.data?.id;
+    if (activeId !== itemId) return;
+    renderRegionalTimelineChart(document.getElementById("inspectorTimeline"), data);
+  } catch {
+    const cur = document.getElementById("inspectorTimeline");
+    if (cur) cur.innerHTML = `<p class="meta-text">21-day timeline unavailable for this coordinate.</p>`;
+  }
 }
 
 async function openEventInspector(ev) {
@@ -1135,7 +1174,10 @@ function setDomainView(domain) {
   document.getElementById("domainAtmosphere").hidden = domain !== "atmosphere";
   document.getElementById("domainOcean").hidden = domain !== "ocean";
   document.getElementById("domainWater").hidden = domain !== "water";
+  const rankEl = document.getElementById("domainRanking");
+  if (rankEl) rankEl.hidden = domain !== "ranking";
   document.getElementById("domainCompare").hidden = domain !== "compare";
+  if (domain === "ranking") renderRiskRanking();
   if (domain === "compare") renderComparison();
 }
 
@@ -1178,6 +1220,7 @@ async function loadLiveTelemetry(forceRefresh = false) {
     renderStationsTable();
     renderOceanTable();
     renderAgroTable();
+    renderRiskRanking();
     if (state.activeDomain === "compare") renderComparison();
 
     if (syncEl && data.updatedAt) {
@@ -1195,6 +1238,7 @@ async function loadLiveTelemetry(forceRefresh = false) {
       }
     }
     loadAgentsRegistry();
+    loadIntelligence();
   } catch (err) {
     if (syncEl) syncEl.textContent = "Sync failed";
     if (banner) {
@@ -1263,6 +1307,97 @@ function setupScenarioStudio() {
     });
   }
 
+  let baselineA = {
+    region: SCENARIO_PRESETS[0].region,
+    horizon: "90d",
+    warmingC: 1.0,
+    precipShiftPct: 0,
+    soilMoistureDeficitPct: 15,
+  };
+
+  const pinBaselineBtn = document.getElementById("pinBaselineBtn");
+  const compareBtn = document.getElementById("compareScenarioBtn");
+
+  const readCurrentParams = () => ({
+    region: document.getElementById("scRegion").value,
+    horizon: document.getElementById("scHorizon").value,
+    warmingC: Number(warming.value),
+    precipShiftPct: Number(precip.value),
+    soilMoistureDeficitPct: Number(soil.value),
+  });
+
+  pinBaselineBtn?.addEventListener("click", () => {
+    baselineA = readCurrentParams();
+    pinBaselineBtn.textContent = `Baseline A Saved (${baselineA.warmingC >= 0 ? "+" : ""}${baselineA.warmingC.toFixed(1)}°C)`;
+  });
+
+  compareBtn?.addEventListener("click", async () => {
+    if (!output) return;
+    compareBtn.disabled = true;
+    output.innerHTML = `<div class="output-empty">Calculating deterministic Scenario A vs Scenario B sensitivity…</div>`;
+    try {
+      const scenarioB = readCurrentParams();
+      const res = await fetch("/api/scenario/compare", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scenarioA: baselineA, scenarioB }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || `Comparison failed (${res.status}).`);
+
+      const a = data.scenarioA;
+      const b = data.scenarioB;
+      const fmtDelta = (v) => `${v > 0 ? "+" : ""}${v}`;
+      const rows = [
+        ["Heat Stress", "heat"],
+        ["Water Deficit", "waterDeficit"],
+        ["Fire Aridity", "fireAridity"],
+        ["Crop Stress", "cropStress"],
+        ["Flood Surge", "floodSurge"],
+      ];
+
+      output.innerHTML = `
+        <div class="sim-header">
+          <div class="sim-kicker">Deterministic Sensitivity Comparison · No AI Key Required</div>
+          <h3 class="sim-title">Baseline A (${esc(a.stressIndex)}/100) vs Current B (${esc(b.stressIndex)}/100)</h3>
+          <p class="sim-summary">
+            Composite stress delta: <strong class="tabular">${esc(fmtDelta(data.deltaStressIndex))}</strong> (${esc(a.regime)} → ${esc(b.regime)}).
+          </p>
+        </div>
+        <div class="sim-compare-grid">
+          ${rows
+            .map(([label, key]) => {
+              const av = a.domains[key];
+              const bv = b.domains[key];
+              const dv = data.domainDeltas[key];
+              return `
+                <div class="sens-row">
+                  <div class="sens-head">
+                    <span>${esc(label)}</span>
+                    <span class="tabular sens-delta">${esc(av)} → <strong>${esc(bv)}</strong> (${esc(fmtDelta(dv))})</span>
+                  </div>
+                  <div class="sens-track">
+                    <div class="sens-fill sens-a" style="width:${Math.min(100, av)}%"></div>
+                    <div class="sens-fill sens-b" style="width:${Math.min(100, bv)}%"></div>
+                  </div>
+                </div>
+              `;
+            })
+            .join("")}
+        </div>
+        <h4 class="sim-subhead">Explicit Assumptions</h4>
+        <ul class="sim-list">
+          ${(b.assumptions || []).map((step) => `<li>${esc(step)}</li>`).join("")}
+        </ul>
+        <p class="sim-uncertainty">${esc(data.limitation)}</p>
+      `;
+    } catch (err) {
+      output.innerHTML = `<div class="briefing-error">${esc(err?.message || "Comparison failed.")}</div>`;
+    } finally {
+      compareBtn.disabled = false;
+    }
+  });
+
   resetBtn?.addEventListener("click", () => {
     document.getElementById("scRegion").value = SCENARIO_PRESETS[0].region;
     document.getElementById("scHorizon").value = "90d";
@@ -1272,8 +1407,9 @@ function setupScenarioStudio() {
     soil.value = "35";
     document.getElementById("scNotes").value = "";
     syncSliders();
+    if (pinBaselineBtn) pinBaselineBtn.textContent = "Save as Baseline A";
     if (output) {
-      output.innerHTML = `<div class="output-empty">Select a preset or adjust the regional stress parameters, then click <strong>Run Simulation</strong> to generate a cascading impact analysis.</div>`;
+      output.innerHTML = `<div class="output-empty">Select a preset or adjust parameters, then click <strong>Compare A vs B</strong> for an instant deterministic sensitivity check or <strong>Run AI Simulation</strong> when Gemini is configured.</div>`;
     }
   });
 
@@ -1375,6 +1511,16 @@ function setupScenarioStudio() {
 function setupNavHighlight() {
   const links = document.querySelectorAll(".nav-link");
   const sections = ["dashboard", "twin", "domains", "agents", "scenarios"];
+  const progressBar = document.getElementById("scrollProgressBar");
+  if (progressBar) {
+    const updateProgress = () => {
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const pct = Math.min(100, Math.max(0, (window.scrollY / maxScroll) * 100));
+      progressBar.style.width = `${pct.toFixed(1)}%`;
+    };
+    window.addEventListener("scroll", updateProgress, { passive: true });
+    updateProgress();
+  }
   const observer = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
@@ -1419,6 +1565,10 @@ function setupControls() {
 
   document.getElementById("refreshBtn")?.addEventListener("click", () => {
     loadLiveTelemetry(true);
+  });
+
+  document.getElementById("printReportBtn")?.addEventListener("click", () => {
+    window.print();
   });
 
   document.querySelectorAll("#horizonTabs .seg-btn").forEach((btn) => {
@@ -1487,12 +1637,299 @@ function boot() {
   renderWatchlist();
   renderPredictions("7d");
   setupControls();
+  setupGeographicExplorer();
   setupScenarioStudio();
   setupNavHighlight();
 
   loadWorldMap();
   loadAgentsRegistry();
   loadLiveTelemetry(false);
+  loadIntelligence();
+}
+
+// ---------------------------------------------------------------------------
+// Geographic Explorer Search (Open-Meteo Geocoding)
+// ---------------------------------------------------------------------------
+
+function setupGeographicExplorer() {
+  const form = document.getElementById("explorerSearchForm");
+  const input = document.getElementById("explorerSearchInput");
+  const resultsEl = document.getElementById("explorerResults");
+  const btn = document.getElementById("explorerSearchBtn");
+  if (!form || !input || !resultsEl) return;
+
+  const hideResults = () => {
+    resultsEl.hidden = true;
+    resultsEl.innerHTML = "";
+  };
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const q = input.value.trim();
+    if (q.length < 2) {
+      resultsEl.innerHTML = `<div class="explorer-empty">Type at least 2 characters (e.g. Tokyo, Cairo, Amazon).</div>`;
+      resultsEl.hidden = false;
+      return;
+    }
+    if (btn) btn.disabled = true;
+    resultsEl.innerHTML = `<div class="explorer-empty">Searching global places…</div>`;
+    resultsEl.hidden = false;
+    try {
+      const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || "Search failed");
+      const list = Array.isArray(data.results) ? data.results : [];
+      if (!list.length) {
+        resultsEl.innerHTML = `<div class="explorer-empty">No matching locations found for "${esc(q)}".</div>`;
+        return;
+      }
+      resultsEl.innerHTML = list
+        .map(
+          (item) => `
+          <button type="button" class="explorer-item" data-geo-lat="${esc(item.lat)}" data-geo-lon="${esc(item.lon)}" data-geo-title="${esc(item.name)}${item.country ? `, ${esc(item.country)}` : ""}">
+            <span class="explorer-item-name">${esc(item.name)}${item.admin1 ? `, ${esc(item.admin1)}` : ""}</span>
+            <span class="explorer-item-meta tabular">${esc(item.country || "")} · ${esc(formatCoord(item.lat, item.lon))}</span>
+          </button>
+        `
+        )
+        .join("");
+
+      resultsEl.querySelectorAll(".explorer-item").forEach((el) => {
+        el.addEventListener("click", () => {
+          const lat = Number(el.dataset.geoLat);
+          const lon = Number(el.dataset.geoLon);
+          const title = el.dataset.geoTitle || "Selected Region";
+          hideResults();
+          if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+          state.globe?.focusOn(lat, lon);
+          openCoordinateProbe({ lat, lon }, title);
+        });
+      });
+    } catch (err) {
+      resultsEl.innerHTML = `<div class="explorer-empty">${esc(err?.message || "Unable to search locations.")}</div>`;
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  });
+
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") hideResults();
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!form.contains(e.target)) hideResults();
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Live Risk Ranking across Stations, Marine Zones & Agro Basins
+// ---------------------------------------------------------------------------
+
+function renderRiskRanking() {
+  const tbody = document.getElementById("rankingTableBody");
+  if (!tbody) return;
+  const rows = [];
+
+  for (const s of state.stations) {
+    const aqiScore = Number.isFinite(s.aqi) ? Math.min(100, Math.round(s.aqi * 0.55)) : 0;
+    const tempScore = Number.isFinite(s.tempC) ? Math.max(0, Math.round((s.tempC - 26) * 2.5)) : 0;
+    rows.push({
+      name: s.name,
+      domain: "Atmosphere",
+      reading: Number.isFinite(s.aqi) ? `${s.aqi} US AQI` : fmtVal(s.tempC, "°C"),
+      source: "Open-Meteo AQ",
+      freshness: formatRelativeTime(s.timestamp),
+      score: Math.min(100, aqiScore + tempScore),
+      lat: s.lat,
+      lon: s.lon,
+    });
+  }
+
+  for (const b of state.agroBasins) {
+    const balPenalty = Number.isFinite(b.waterBalanceMm) && b.waterBalanceMm < 0 ? Math.min(55, Math.round(Math.abs(b.waterBalanceMm) * 8)) : 10;
+    const soilPenalty = Number.isFinite(b.soilMoisture) && b.soilMoisture < 0.2 ? Math.round((0.2 - b.soilMoisture) * 220) : 0;
+    rows.push({
+      name: b.name,
+      domain: "Water & Agro",
+      reading: Number.isFinite(b.waterBalanceMm) ? `${b.waterBalanceMm > 0 ? "+" : ""}${b.waterBalanceMm} mm/d` : b.moistureStatus,
+      source: "Open-Meteo Forecast",
+      freshness: formatRelativeTime(b.timestamp),
+      score: Math.min(100, balPenalty + soilPenalty),
+      lat: b.lat,
+      lon: b.lon,
+    });
+  }
+
+  for (const o of state.oceanStations) {
+    const sstScore = Number.isFinite(o.sstC) ? Math.max(10, Math.min(100, Math.round((o.sstC - 16) * 5.8))) : 15;
+    rows.push({
+      name: o.name,
+      domain: "Ocean & Marine",
+      reading: fmtVal(o.sstC, "°C SST"),
+      source: "Open-Meteo Marine",
+      freshness: formatRelativeTime(o.timestamp),
+      score: sstScore,
+      lat: o.lat,
+      lon: o.lon,
+    });
+  }
+
+  rows.sort((a, b) => b.score - a.score);
+
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="7" class="table-empty">No live readings available to rank yet.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = rows
+    .map(
+      (r, idx) => `
+      <tr class="clickable-row" data-rank-lat="${esc(r.lat)}" data-rank-lon="${esc(r.lon)}" data-rank-name="${esc(r.name)}">
+        <td class="num">${idx + 1}</td>
+        <td><strong>${esc(r.name)}</strong></td>
+        <td>${esc(r.domain)}</td>
+        <td class="num">${esc(r.reading)}</td>
+        <td>${esc(r.source)}</td>
+        <td>${esc(r.freshness)}</td>
+        <td class="num"><span class="sev-text ${r.score >= 65 ? "high" : r.score >= 40 ? "med" : "low"}">${esc(r.score)}</span></td>
+      </tr>
+    `
+    )
+    .join("");
+
+  tbody.querySelectorAll("[data-rank-lat]").forEach((tr) => {
+    tr.addEventListener("click", () => {
+      const lat = Number(tr.dataset.rankLat);
+      const lon = Number(tr.dataset.rankLon);
+      const name = tr.dataset.rankName || "Ranked Location";
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+      state.globe?.focusOn(lat, lon);
+      openCoordinateProbe({ lat, lon }, name);
+      document.getElementById("dashboard")?.scrollIntoView({ behavior: "smooth" });
+    });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Compound Corridors, Snapshot History & Knowledge Graph
+// ---------------------------------------------------------------------------
+
+function formatDelta(current, baseline, unit = "", digits = 0) {
+  if (!Number.isFinite(current) || !Number.isFinite(baseline)) return "Baseline only";
+  const diff = current - baseline;
+  if (Math.abs(diff) < Math.pow(10, -digits) / 2) return `No change (${baseline.toFixed(digits)}${unit})`;
+  const sign = diff > 0 ? "+" : "";
+  return `${sign}${diff.toFixed(digits)}${unit} vs first sync`;
+}
+
+function renderSnapshotHistory(history) {
+  const strip = document.getElementById("snapshotHistoryStrip");
+  const meta = document.getElementById("snapshotHistoryMeta");
+  if (!strip) return;
+
+  if (!Array.isArray(history) || history.length === 0) {
+    if (meta) meta.textContent = "No snapshots recorded yet";
+    strip.innerHTML = `<p class="signal-empty">Waiting for the first server telemetry sync.</p>`;
+    return;
+  }
+
+  const first = history[0];
+  const latest = history[history.length - 1];
+  const hasDelta = history.length >= 2;
+
+  if (meta) {
+    meta.textContent = hasDelta
+      ? `${history.length} server syncs recorded since ${new Date(first.timestamp).toISOString().slice(11, 16)} UTC`
+      : `1 snapshot recorded (${new Date(latest.timestamp).toISOString().slice(11, 16)} UTC) · deltas appear on next sync`;
+  }
+
+  strip.innerHTML = `
+    <div class="history-stat">
+      <span class="history-label">Active Events</span>
+      <span class="history-val tabular">${esc(latest.totalEvents ?? "—")}</span>
+      <span class="history-delta tabular">${hasDelta ? esc(formatDelta(latest.totalEvents, first.totalEvents)) : "First observation"}</span>
+    </div>
+    <div class="history-stat">
+      <span class="history-label">High Severity</span>
+      <span class="history-val tabular">${esc(latest.highSeverity ?? "—")}</span>
+      <span class="history-delta tabular">${hasDelta ? esc(formatDelta(latest.highSeverity, first.highSeverity)) : "First observation"}</span>
+    </div>
+    <div class="history-stat">
+      <span class="history-label">Station Avg AQI</span>
+      <span class="history-val tabular">${Number.isFinite(latest.avgStationAqi) ? esc(latest.avgStationAqi) : "—"}</span>
+      <span class="history-delta tabular">${hasDelta ? esc(formatDelta(latest.avgStationAqi, first.avgStationAqi, " AQI")) : "First observation"}</span>
+    </div>
+    <div class="history-stat">
+      <span class="history-label">Risk Pressure</span>
+      <span class="history-val tabular">${Number.isFinite(latest.riskPressure) ? esc(latest.riskPressure) : "—"}</span>
+      <span class="history-delta tabular">${hasDelta ? esc(formatDelta(latest.riskPressure, first.riskPressure)) : "First observation"}</span>
+    </div>
+  `;
+}
+
+function renderCorridors(corridors) {
+  const wrap = document.getElementById("corridorsList");
+  const countEl = document.getElementById("corridorsCount");
+  if (!wrap) return;
+
+  if (!Array.isArray(corridors) || corridors.length === 0) {
+    if (countEl) countEl.textContent = "0 overlapping corridors detected";
+    wrap.innerHTML = `<p class="signal-empty">No compound hazard corridors currently exceed proximity or stress thresholds.</p>`;
+    return;
+  }
+
+  if (countEl) {
+    countEl.textContent = `${corridors.length} deterministic corridor${corridors.length === 1 ? "" : "s"} · click to focus globe`;
+  }
+
+  wrap.innerHTML = corridors
+    .map((c) => {
+      const evidenceText = Array.isArray(c.evidence)
+        ? c.evidence.slice(0, 2).join(" · ")
+        : String(c.evidence || "");
+      return `
+      <button type="button" class="corridor-card" data-corridor-lat="${esc(c.lat)}" data-corridor-lon="${esc(c.lon)}" data-corridor-title="${esc(c.title)}">
+        <div class="corridor-top">
+          <span class="sev-text ${c.severity === "high" ? "high" : c.severity === "med" ? "med" : "low"}">${esc(sevGlyph(c.severity))}</span>
+          <span class="tabular">${esc(formatCoord(c.lat, c.lon))}</span>
+        </div>
+        <div class="corridor-title">${esc(c.title)}</div>
+        <div class="corridor-summary">${esc(c.metricsSummary || evidenceText || "")}</div>
+        ${c.metricsSummary && evidenceText ? `<div class="corridor-summary">${esc(evidenceText)}</div>` : ""}
+        <div class="corridor-method">${esc(c.kind || "spatial")} · ${esc(c.method || "deterministic")}</div>
+      </button>
+    `;
+    })
+    .join("");
+
+  wrap.querySelectorAll(".corridor-card").forEach((card) => {
+    card.addEventListener("click", () => {
+      const lat = Number(card.dataset.corridorLat);
+      const lon = Number(card.dataset.corridorLon);
+      const title = card.dataset.corridorTitle || "Compound Corridor";
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+      state.globe?.focusOn(lat, lon);
+      openCoordinateProbe({ lat, lon }, title);
+      document.getElementById("dashboard")?.scrollIntoView({ behavior: "smooth" });
+    });
+  });
+}
+
+async function loadIntelligence() {
+  try {
+    const res = await fetch("/api/intelligence");
+    if (!res.ok) return;
+    const data = await res.json();
+    renderSnapshotHistory(data.history || []);
+    renderCorridors(data.corridors || []);
+    renderKnowledgeGraph(
+      document.getElementById("knowledgeGraphWrap"),
+      document.getElementById("knowledgeGraphCaption"),
+      data.graph
+    );
+  } catch (err) {
+    console.warn("[EARTHOS] Intelligence feed load failed:", err);
+  }
 }
 
 if (typeof document !== "undefined") {
