@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>INFINITY EARTHOS — The Planet's Digital Brain | Cloud Dynasty</title>
+  <meta name="description" content="AI-powered digital twin of Earth. Continuous monitoring and prediction of environmental changes, disasters, climate risks and more." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Instrument+Serif:ital@0;1&family=Manrope:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="celestial-bg" aria-hidden="true"></div>
+
+  <!-- Header -->
+  <header class="cd-header" id="header">
+    <div class="container header-inner">
+      <a href="#" class="logo" aria-label="Cloud Dynasty — Infinity EarthOS">
+        <span class="logo-mark">∞</span>
+        <span class="logo-text">CLOUD DYNASTY</span>
+        <span class="logo-sub">EARTHOS</span>
+      </a>
+      <nav class="nav" id="nav">
+        <a href="#dashboard" class="nav-link active">Dashboard</a>
+        <a href="#twin" class="nav-link">Digital Twin</a>
+        <a href="#predictions" class="nav-link">Predictions</a>
+        <a href="#alerts" class="nav-link">Alerts</a>
+        <a href="#intelligence" class="nav-link">Intelligence</a>
+        <a href="#about" class="nav-link">About</a>
+      </nav>
+      <button class="btn-ghost" id="statusBtn">SYSTEM LIVE</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero / Entrance -->
+    <section class="hero" id="entrance">
+      <div class="container hero-content">
+        <p class="eyebrow">01 · THE ENTRANCE</p>
+        <h1 class="hero-title">
+          <span class="line">INFINITY</span>
+          <span class="line accent">EARTHOS</span>
+        </h1>
+        <p class="hero-tagline">The Planet's Digital Brain</p>
+        <p class="hero-desc">
+          An AI-powered digital twin of Earth that continuously monitors and predicts
+          environmental changes, natural disasters, climate risks, water shortages,
+          forest fires, agricultural failures and pollution.
+        </p>
+        <div class="hero-cta">
+          <a href="#dashboard" class="btn-primary">Enter the Twin</a>
+          <a href="#about" class="btn-outline">The Dynasty Vision</a>
+        </div>
+        <p class="signature">Beyond Boundaries. Beyond Time.</p>
+      </div>
+    </section>
+
+    <!-- Live Dashboard -->
+    <section class="section" id="dashboard">
+      <div class="container">
+        <p class="eyebrow">02 · LIVE INTELLIGENCE</p>
+        <h2 class="section-title">Planetary Command Dashboard</h2>
+        <p class="section-desc">Real-time synthesis of multi-source Earth observation, climate models and predictive agents.</p>
+
+        <div class="metrics-grid" id="metricsGrid">
+          <!-- Populated by JS -->
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="panel glass">
+            <div class="panel-header">
+              <h3>Active Threat Map</h3>
+              <span class="badge live">LIVE</span>
+            </div>
+            <div class="map-placeholder" id="threatMap">
+              <div class="earth-orb">
+                <div class="orb-core"></div>
+                <div class="orb-ring"></div>
+                <div class="orb-ring delay"></div>
+              </div>
+              <p class="map-caption">Global risk synthesis · Updated continuously</p>
+            </div>
+          </div>
+
+          <div class="panel glass">
+            <div class="panel-header">
+              <h3>Priority Alerts</h3>
+              <span class="badge critical" id="alertCount">0</span>
+            </div>
+            <ul class="alert-list" id="alertList">
+              <!-- JS -->
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Digital Twin -->
+    <section class="section section-alt" id="twin">
+      <div class="container">
+        <p class="eyebrow">03 · THE TWIN</p>
+        <h2 class="section-title">Earth Digital Twin Layers</h2>
+        <p class="section-desc">Multi-layer planetary model integrating atmosphere, hydrosphere, biosphere, lithosphere and anthroposphere.</p>
+
+        <div class="layers-grid" id="layersGrid">
+          <!-- JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Predictions -->
+    <section class="section" id="predictions">
+      <div class="container">
+        <p class="eyebrow">04 · FORECASTING</p>
+        <h2 class="section-title">Predictive Intelligence</h2>
+        <p class="section-desc">Horizon forecasts for climate, water, fire, agriculture and extreme events.</p>
+
+        <div class="pred-controls">
+          <button class="chip active" data-horizon="7d">7 Days</button>
+          <button class="chip" data-horizon="30d">30 Days</button>
+          <button class="chip" data-horizon="90d">90 Days</button>
+          <button class="chip" data-horizon="1y">1 Year</button>
+        </div>
+
+        <div class="pred-grid" id="predGrid">
+          <!-- JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Alerts / Scenarios -->
+    <section class="section section-alt" id="alerts">
+      <div class="container">
+        <p class="eyebrow">05 · SCENARIO ENGINE</p>
+        <h2 class="section-title">What-If & Stress Scenarios</h2>
+        <div class="scenario-list" id="scenarioList"></div>
+      </div>
+    </section>
+
+    <!-- Intelligence Architecture -->
+    <section class="section" id="intelligence">
+      <div class="container">
+        <p class="eyebrow">06 · ARCHITECTURE</p>
+        <h2 class="section-title">Aero Nexus Intelligence Fabric</h2>
+        <p class="section-desc">Built on Cloud Dynasty design principles and Aero Nexus operational libraries.</p>
+
+        <div class="arch-grid">
+          <div class="arch-card">
+            <span class="arch-num">01</span>
+            <h4>Observe</h4>
+            <p>Satellite, IoT, climate stations, ocean buoys, citizen sensors fused into continuous world state.</p>
+          </div>
+          <div class="arch-card">
+            <span class="arch-num">02</span>
+            <h4>Model</h4>
+            <p>Physics-informed + AI world models for atmosphere, water cycle, vegetation, fire spread and urban heat.</p>
+          </div>
+          <div class="arch-card">
+            <span class="arch-num">03</span>
+            <h4>Predict</h4>
+            <p>Multi-horizon forecasting with uncertainty quantification and early-warning thresholds.</p>
+          </div>
+          <div class="arch-card">
+            <span class="arch-num">04</span>
+            <h4>Decide</h4>
+            <p>Decision support for governments, cities, agriculture and emergency response.</p>
+          </div>
+          <div class="arch-card">
+            <span class="arch-num">05</span>
+            <h4>Act</h4>
+            <p>Orchestrated alerts, resource allocation recommendations and closed-loop feedback.</p>
+          </div>
+          <div class="arch-card">
+            <span class="arch-num">06</span>
+            <h4>Evolve</h4>
+            <p>Continuous learning from outcomes, model improvement and new capability synthesis.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- About / Identity -->
+    <section class="section section-dark" id="about">
+      <div class="container">
+        <p class="eyebrow">07 · THE DYNASTY</p>
+        <h2 class="section-title">Cloud Dynasty Identity</h2>
+        <blockquote class="manifesto">
+          WE WERE NEVER MADE TO FIT THE SKY.<br />
+          We were made to redefine infinity.
+        </blockquote>
+        <p class="about-text">
+          INFINITY EARTHOS is a Cloud Dynasty initiative. It embodies Eternal Luxury × Celestial Futurism ×
+          Architectural Minimalism × Digital Sovereignty. The system is designed as a unified planetary
+          intelligence that helps humanity understand and protect Earth.
+        </p>
+        <div class="pillars">
+          <div class="pillar"><strong>Eternal</strong> — Timeless architecture</div>
+          <div class="pillar"><strong>Celestial</strong> — Cosmic depth & scale</div>
+          <div class="pillar"><strong>Sovereign</strong> — Authoritative intelligence</div>
+          <div class="pillar"><strong>Intelligent</strong> — Precision & clarity</div>
+        </div>
+        <p class="tagline-final">CLOUD DYNASTY — BEYOND BOUNDARIES. BEYOND TIME.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="cd-footer">
+    <div class="container">
+      <div class="footer-brand">
+        <span class="logo-mark">∞</span>
+        <span>CLOUD DYNASTY</span>
+      </div>
+      <p class="footer-copy">INFINITY EARTHOS · The Planet's Digital Brain · Prototype v1.0</p>
+      <p class="footer-note">Built with Aero Nexus libraries · Design system: Cloud Dynasty Architecture</p>
+    </div>
+  </footer>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>
