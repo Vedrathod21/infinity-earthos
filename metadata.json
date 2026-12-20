@@ -1,0 +1,7 @@
+{
+  "name": "Infinity EarthOS",
+  "description": "AI-powered digital twin of Earth for continuous monitoring and prediction of environmental changes, natural disasters, climate risks, water shortages, forest fires, agricultural stress, and pollution.",
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

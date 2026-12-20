@@ -3,84 +3,44 @@
 **The Planet's Digital Brain**  
 Cloud Dynasty · Beyond Boundaries. Beyond Time.
 
-## Overview
+An AI-powered digital twin of Earth combining live satellite hazard feeds, global atmospheric, marine, and agricultural telemetry, an interactive 3D orthographic globe, 12 specialist planetary intelligence agents, and a multi-domain What-If scenario simulator.
 
-INFINITY EARTHOS is an AI-powered digital twin of Earth. It continuously monitors and predicts environmental changes, natural disasters, climate risks, water shortages, forest fires, agricultural failures and pollution. Its mission is a unified planetary intelligence system that helps humanity understand and protect Earth.
+## What's Live Right Now
 
-This repository contains a **verified prototype** (frontend + core logic + unit tests) implementing the Cloud Dynasty design system and Aero Nexus operational concepts (Observe → Model → Predict → Decide → Act → Evolve).
-
-## Features (Prototype)
-
-- Planetary command dashboard with live-style metrics
-- Priority multi-severity alerts
-- Digital-twin layer cards (atmosphere, hydrosphere, biosphere, fire, anthroposphere, observation fabric)
-- Multi-horizon predictive intelligence (7d / 30d / 90d / 1y)
-- Scenario / what-if stress cases
-- Full Cloud Dynasty visual system (colours, typography, glass surfaces, celestial motion)
-- Pure JS core helpers with Node.js unit tests (5/5 passing)
+- **Interactive 3D Earth Digital Twin** (`public/globe.js`) built on real `world-atlas` `countries-110m` GeoJSON with live event plotting, solar terminator, drag rotation, zoom, layer filters, and click-to-probe coordinates.
+- **Live Keyless Earth Observation Feeds** (`server/telemetry.js`):
+  - **NASA EONET v3** — open wildfires, severe storms, floods, volcanoes, sea/lake ice.
+  - **USGS Earthquake Hazards** — global M4.5+ earthquakes (24h).
+  - **Open-Meteo Weather & Air Quality** — 6 global anchor stations + arbitrary point probing.
+  - **Open-Meteo Marine** — 4 ocean zones (SST, wave height, wave period, ocean current).
+  - **Open-Meteo Water & Agro** — 4 watershed/breadbasket basins (FAO ET₀, precip, water balance, soil moisture).
+- **Command Console**: Transparent Environmental Health / Risk Pressure indices, searchable Signals feed, Regional Inspector, browser-saved **Watchlist** (`localStorage`), **Data Source Health & Provenance** table, and safe **CSV export** (`/api/export.csv`).
+- **Domain Intelligence Center**: Tabbed views for Atmosphere, Ocean & Marine, Water & Agro, and side-by-side **Region Comparison**.
+- **12 Specialist Planetary Intelligence Agents** (`server/agents.js`): Grounded strictly in real live telemetry slices with explicit scientific limitations (`POST /api/agents/:id/analyze`).
+- **What-If & Stress Scenario Studio** (`POST /api/scenario`): Interactive climate perturbation modeling powered by Gemini (`gemini-helium`) via the server-side `@google/genai` Interactions API.
+- **Security Hygiene** (`server/security.js`): Security headers, per-IP rate limiting, strict input validation, safe URL filtering, and CSV formula neutralization.
 
 ## Quick Start
 
 ```bash
-# From project root
-npm test          # Run unit tests (node:test)
-npm start         # Serve the static demo (requires network for npx serve)
+npm install
+npm test       # Runs core + platform unit tests (node:test)
+npm run build  # Syntax-checks server and client modules
+npm run dev    # Starts Express server on http://0.0.0.0:3000
 ```
 
-Or open `public/index.html` directly in a modern browser.
+## Environment Variables
 
-## Structure
+Configure in **Settings > Secrets** (see `.env.example`):
 
-```
-infinity-earthos/
-├── public/
-│   ├── index.html      # Application shell
-│   ├── styles.css      # Cloud Dynasty design tokens & UI
-│   └── app.js          # Dashboard logic + pure helpers
-├── tests/
-│   └── earthos.test.js # Verified unit tests
-├── docs/               # Architecture notes (optional)
-├── package.json
-└── README.md
-```
+- `GEMINI_API_KEY` — Required for AI Event Briefings (`/api/briefing`), 12-Agent Analysis (`/api/agents/:id/analyze`), and Scenario Studio (`/api/scenario`). Without this key, all live data feeds, 3D globe, domain tables, comparison, watchlists, and CSV export still operate normally and AI routes return HTTP 503 honestly.
+- `PORT` — Optional server port override (defaults to `3000`).
 
-## Design System
+## Documentation & Tests
 
-Implements **Cloud Dynasty Architecture**:
-
-| Token            | Value     |
-|------------------|-----------|
-| Infinite Black   | `#030509` |
-| Midnight Navy    | `#080F1D` |
-| Dynasty Gold     | `#C8A96B` |
-| Cosmic Blue      | `#315D91` |
-| Nebula Violet    | `#6550A0` |
-| Cloud Silver     | `#D9E0E8` |
-
-Typography: Cormorant Garamond · Instrument Serif · Manrope · Space Grotesk · IBM Plex Mono.
-
-## Library Mapping (Aero Nexus)
-
-Relevant operations & combinations applied:
-
-- **Observe / Geospatial / Satellite** → World state & Earth observation fabric
-- **Predict / Forecast** → Multi-horizon climate & hazard forecasts
-- **Simulate / Scenario** → Stress & what-if engine
-- **Digital Twin** → Multi-layer planetary model
-- **C30 Earth Intelligence / C77–C80 Climate & Planetary Twin** concepts
-
-## Verification
-
-```
-✔ computes weighted risk score correctly
-✔ selects valid forecast horizons and defaults safely
-✔ filters only high-severity alerts
-✔ returns correct digital-twin layer count
-✔ risk score is monotonic with more high alerts
-5 tests passed
-```
+- Architecture, source status, API reference, production upgrade path (PostgreSQL/PostGIS, Redis, RBAC), and 12 innovation roadmap items: see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+- Tests: `tests/earthos.test.js` (original 5 tests preserved) + `tests/platform.test.js` (security, CSV safety, rate limiting, 12-agent registry, telemetry summary indices).
 
 ## License
 
-Proprietary — Cloud Dynasty / Infinity Dynasty.  
-Prototype for demonstration and architecture validation.
+Proprietary — Cloud Dynasty / Infinity Dynasty.

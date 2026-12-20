@@ -3,216 +3,533 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>INFINITY EARTHOS — The Planet's Digital Brain | Cloud Dynasty</title>
-  <meta name="description" content="AI-powered digital twin of Earth. Continuous monitoring and prediction of environmental changes, disasters, climate risks and more." />
+  <title>Infinity EarthOS — The Planet's Digital Brain</title>
+  <meta name="description" content="AI-powered digital twin of Earth that continuously monitors and predicts environmental changes, natural disasters, climate risks, water shortages, forest fires, agricultural stress, and pollution." />
+  <meta property="og:title" content="Infinity EarthOS — The Planet's Digital Brain" />
+  <meta property="og:description" content="Interactive planetary digital twin combining live Earth observation feeds, atmospheric monitoring, and AI-powered climate risk simulation." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Instrument+Serif:ital@0;1&family=Manrope:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="celestial-bg" aria-hidden="true"></div>
-
-  <!-- Header -->
+  <!-- Clean 3-zone top bar -->
   <header class="cd-header" id="header">
     <div class="container header-inner">
-      <a href="#" class="logo" aria-label="Cloud Dynasty — Infinity EarthOS">
-        <span class="logo-mark">∞</span>
-        <span class="logo-text">CLOUD DYNASTY</span>
-        <span class="logo-sub">EARTHOS</span>
-      </a>
-      <nav class="nav" id="nav">
-        <a href="#dashboard" class="nav-link active">Dashboard</a>
+      <a href="#entrance" class="brand-wordmark">Infinity EarthOS</a>
+      <nav class="nav" id="nav" aria-label="Primary navigation">
+        <a href="#dashboard" class="nav-link active">Command</a>
         <a href="#twin" class="nav-link">Digital Twin</a>
-        <a href="#predictions" class="nav-link">Predictions</a>
-        <a href="#alerts" class="nav-link">Alerts</a>
-        <a href="#intelligence" class="nav-link">Intelligence</a>
-        <a href="#about" class="nav-link">About</a>
+        <a href="#predictions" class="nav-link">Forecasts</a>
+        <a href="#scenarios" class="nav-link">Scenarios</a>
+        <a href="#architecture" class="nav-link">Architecture</a>
       </nav>
-      <button class="btn-ghost" id="statusBtn">SYSTEM LIVE</button>
+      <a href="#scenarios" class="btn-header">Run Scenario</a>
     </div>
   </header>
 
   <main>
-    <!-- Hero / Entrance -->
+    <!-- Hero -->
     <section class="hero" id="entrance">
-      <div class="container hero-content">
-        <p class="eyebrow">01 · THE ENTRANCE</p>
-        <h1 class="hero-title">
-          <span class="line">INFINITY</span>
-          <span class="line accent">EARTHOS</span>
-        </h1>
-        <p class="hero-tagline">The Planet's Digital Brain</p>
-        <p class="hero-desc">
-          An AI-powered digital twin of Earth that continuously monitors and predicts
-          environmental changes, natural disasters, climate risks, water shortages,
-          forest fires, agricultural failures and pollution.
-        </p>
-        <div class="hero-cta">
-          <a href="#dashboard" class="btn-primary">Enter the Twin</a>
-          <a href="#about" class="btn-outline">The Dynasty Vision</a>
+      <div class="hero-media" aria-hidden="true">
+        <img
+          src="/assets/images/earth_orbital_hero_1797788077514.jpg"
+          alt="Earth orbital horizon at twilight"
+          class="hero-img"
+          referrerpolicy="no-referrer"
+        />
+        <div class="hero-scrim"></div>
+      </div>
+      <div class="container hero-inner">
+        <div class="hero-content">
+          <p class="eyebrow">Cloud Dynasty · Planetary Intelligence</p>
+          <h1 class="hero-title">Infinity EarthOS</h1>
+          <p class="hero-tagline">The Planet's Digital Brain</p>
+          <p class="hero-desc">
+            A unified digital twin of Earth combining live satellite hazard feeds, global atmospheric telemetry, and AI-powered risk simulation to help humanity understand and protect our planet.
+          </p>
+          <div class="hero-actions">
+            <a href="#dashboard" class="btn-primary">Open Live Twin</a>
+            <a href="#scenarios" class="btn-text">Explore Scenario Studio</a>
+          </div>
         </div>
-        <p class="signature">Beyond Boundaries. Beyond Time.</p>
       </div>
     </section>
 
-    <!-- Live Dashboard -->
+    <!-- Live Planetary Command Dashboard -->
     <section class="section" id="dashboard">
       <div class="container">
-        <p class="eyebrow">02 · LIVE INTELLIGENCE</p>
-        <h2 class="section-title">Planetary Command Dashboard</h2>
-        <p class="section-desc">Real-time synthesis of multi-source Earth observation, climate models and predictive agents.</p>
-
-        <div class="metrics-grid" id="metricsGrid">
-          <!-- Populated by JS -->
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">01. Live Command</p>
+            <h2 class="section-title">Planetary Command Dashboard</h2>
+            <p class="section-desc">
+              Real-time Earth observation signals synthesized from NASA EONET, USGS Earthquake Hazards, and Open-Meteo atmospheric stations.
+            </p>
+          </div>
+          <div class="sync-controls">
+            <span class="sync-meta" id="syncTimestamp">Loading live feeds…</span>
+            <a href="/api/export.csv" class="btn-subtle" download>Export CSV</a>
+            <button type="button" class="btn-subtle" id="refreshBtn">Refresh Feeds</button>
+          </div>
         </div>
 
-        <div class="dashboard-grid">
-          <div class="panel glass">
-            <div class="panel-header">
-              <h3>Active Threat Map</h3>
-              <span class="badge live">LIVE</span>
-            </div>
-            <div class="map-placeholder" id="threatMap">
-              <div class="earth-orb">
-                <div class="orb-core"></div>
-                <div class="orb-ring"></div>
-                <div class="orb-ring delay"></div>
+        <div class="feed-banner" id="feedErrorBanner" hidden role="alert"></div>
+
+        <!-- 4-column full-width KPI strip -->
+        <div class="metrics-grid" id="metricsGrid">
+          <div class="metric-card">
+            <div class="metric-label">Environmental Health Index</div>
+            <div class="metric-value tabular">—</div>
+            <div class="metric-meta">Derived from live hazard pressure</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Active Observations</div>
+            <div class="metric-value tabular">—</div>
+            <div class="metric-meta">NASA EONET · USGS M4.5+</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Station Avg US AQI</div>
+            <div class="metric-value tabular">—</div>
+            <div class="metric-meta">6 Global Anchor Stations</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Peak Ocean SST</div>
+            <div class="metric-value tabular">—</div>
+            <div class="metric-meta">Open-Meteo Marine (4 zones)</div>
+          </div>
+        </div>
+
+        <!-- Asymmetric Split Console: Interactive 3D Globe + Inspector/Signals/Watchlist -->
+        <div class="console-grid">
+          <div class="globe-stage">
+            <div class="stage-toolbar">
+              <div class="segmented" id="layerFilterBar" role="tablist" aria-label="Planetary hazard layers">
+                <button type="button" class="seg-btn active" data-layer="all">All</button>
+                <button type="button" class="seg-btn" data-layer="fire">Fire</button>
+                <button type="button" class="seg-btn" data-layer="atmosphere">Atmosphere</button>
+                <button type="button" class="seg-btn" data-layer="hydrosphere">Hydrosphere</button>
+                <button type="button" class="seg-btn" data-layer="biosphere">Biosphere</button>
+                <button type="button" class="seg-btn" data-layer="seismic">Seismic</button>
               </div>
-              <p class="map-caption">Global risk synthesis · Updated continuously</p>
+              <div class="stage-actions">
+                <button type="button" class="icon-btn" id="globeZoomIn" title="Zoom in" aria-label="Zoom in">+</button>
+                <button type="button" class="icon-btn" id="globeZoomOut" title="Zoom out" aria-label="Zoom out">−</button>
+                <button type="button" class="btn-tiny" id="globeAutoBtn" aria-pressed="true">Pause Spin</button>
+                <button type="button" class="btn-tiny" id="globeResetBtn">Reset</button>
+              </div>
+            </div>
+
+            <div class="globe-canvas-wrap">
+              <canvas id="earthGlobeCanvas" aria-label="Interactive 3D digital twin globe of Earth with live environmental hazards"></canvas>
+              <div class="globe-hud-bottom">
+                <span class="coord-readout tabular" id="coordReadout">Drag to rotate · Click any point to probe</span>
+                <span class="globe-hover-label" id="globeHoverLabel"></span>
+              </div>
             </div>
           </div>
 
-          <div class="panel glass">
-            <div class="panel-header">
-              <h3>Priority Alerts</h3>
-              <span class="badge critical" id="alertCount">0</span>
+          <aside class="console-panel">
+            <div class="panel-tabs panel-tabs-3" role="tablist">
+              <button type="button" class="panel-tab active" data-panel="signals" role="tab" aria-selected="true">
+                Signals <span class="tab-count tabular" id="signalCount">0</span>
+              </button>
+              <button type="button" class="panel-tab" data-panel="inspector" role="tab" aria-selected="false">
+                Inspector
+              </button>
+              <button type="button" class="panel-tab" data-panel="watchlist" role="tab" aria-selected="false">
+                Watchlist <span class="tab-count tabular" id="watchlistCount">0</span>
+              </button>
             </div>
-            <ul class="alert-list" id="alertList">
-              <!-- JS -->
-            </ul>
+
+            <div class="panel-body" id="panelSignals">
+              <div class="search-row">
+                <input
+                  type="search"
+                  id="signalSearch"
+                  class="input-clean"
+                  placeholder="Filter events by region, hazard, or source…"
+                  aria-label="Filter active signals"
+                />
+              </div>
+              <ul class="signal-list" id="signalList">
+                <li class="signal-empty">Fetching real-time planetary events…</li>
+              </ul>
+            </div>
+
+            <div class="panel-body" id="panelInspector" hidden>
+              <div id="inspectorContent" class="inspector-empty">
+                Select an event marker, monitoring station, or click any coordinate on the globe to inspect local atmospheric conditions, pin to your watchlist, or generate an AI risk assessment.
+              </div>
+            </div>
+
+            <div class="panel-body" id="panelWatchlist" hidden>
+              <div class="watchlist-head">
+                <span class="meta-text">Saved locally in browser</span>
+                <button type="button" class="btn-tiny" id="clearWatchlistBtn">Clear All</button>
+              </div>
+              <ul class="signal-list" id="watchlistList">
+                <li class="signal-empty">No pinned regions yet. Open any event or click the globe to pin a location.</li>
+              </ul>
+            </div>
+          </aside>
+        </div>
+
+        <!-- Data Source Health & Provenance -->
+        <div class="source-health-block">
+          <div class="card-head-row">
+            <h3>Data Source Health &amp; Provenance</h3>
+            <span class="meta-text">Open keyless scientific feeds · No fabricated fallbacks</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Feed</th>
+                  <th>Coverage</th>
+                  <th>Status</th>
+                  <th class="num">Records</th>
+                  <th class="num">Latency</th>
+                  <th>License</th>
+                </tr>
+              </thead>
+              <tbody id="sourceHealthBody">
+                <tr><td colspan="6" class="table-empty">Checking live feed status…</td></tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Digital Twin -->
+    <!-- Digital Twin Layers & Live Stations -->
     <section class="section section-alt" id="twin">
       <div class="container">
-        <p class="eyebrow">03 · THE TWIN</p>
-        <h2 class="section-title">Earth Digital Twin Layers</h2>
-        <p class="section-desc">Multi-layer planetary model integrating atmosphere, hydrosphere, biosphere, lithosphere and anthroposphere.</p>
+        <p class="eyebrow">02. Earth Systems</p>
+        <h2 class="section-title">Digital Twin Layers &amp; Live Stations</h2>
+        <p class="section-desc">
+          Coupled earth-system view integrating atmosphere, hydrosphere, biosphere, fire hazard, urban exposure, and real-time ground observations.
+        </p>
 
-        <div class="layers-grid" id="layersGrid">
-          <!-- JS -->
+        <div class="twin-overview">
+          <div class="radar-card">
+            <div class="card-head-row">
+              <h3>Observed Signal Balance</h3>
+              <span class="meta-text">Live counts by layer</span>
+            </div>
+            <div id="systemRadarChart" class="radar-wrap"></div>
+          </div>
+
+          <figure class="satellite-card">
+            <img
+              src="/assets/images/orbital_hydrosphere_1797788080299.jpg"
+              alt="Satellite view of arctic glacial shelf and midnight ocean currents"
+              class="sat-img"
+              referrerpolicy="no-referrer"
+            />
+            <figcaption class="sat-caption">
+              <span class="sat-title">Hydrosphere &amp; Cryosphere</span>
+              <span class="sat-meta">Sea ice extent · Ocean heat · Flood &amp; drought basins</span>
+            </figcaption>
+          </figure>
+
+          <figure class="satellite-card">
+            <img
+              src="/assets/images/orbital_biosphere_1797788078234.jpg"
+              alt="Satellite view of river delta and dense forest canopy"
+              class="sat-img"
+              referrerpolicy="no-referrer"
+            />
+            <figcaption class="sat-caption">
+              <span class="sat-title">Biosphere &amp; Watersheds</span>
+              <span class="sat-meta">Forest canopy · Soil moisture · Agricultural stress</span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="layers-grid" id="layersGrid"></div>
+
+        <div class="stations-section" id="domains">
+          <div class="section-head compact-head">
+            <div>
+              <h3 class="sub-heading">Domain Intelligence Center</h3>
+              <p class="meta-text">Live atmospheric, marine ocean, and watershed/agricultural observations. Select any row to inspect on the globe.</p>
+            </div>
+            <div class="segmented" id="domainTabs" role="tablist" aria-label="Domain intelligence views">
+              <button type="button" class="seg-btn active" data-domain="atmosphere">Atmosphere</button>
+              <button type="button" class="seg-btn" data-domain="ocean">Ocean &amp; Marine</button>
+              <button type="button" class="seg-btn" data-domain="water">Water &amp; Agro</button>
+              <button type="button" class="seg-btn" data-domain="compare">Compare</button>
+            </div>
+          </div>
+
+          <div id="domainAtmosphere">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Station</th>
+                    <th>Region</th>
+                    <th class="num">Temp (°C)</th>
+                    <th class="num">Humidity (%)</th>
+                    <th class="num">Wind (km/h)</th>
+                    <th class="num">PM2.5 (µg/m³)</th>
+                    <th class="num">US AQI</th>
+                  </tr>
+                </thead>
+                <tbody id="stationsTableBody">
+                  <tr><td colspan="7" class="table-empty">Loading live station readings…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="domainOcean" hidden>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Zone</th>
+                    <th>Basin</th>
+                    <th class="num">SST (°C)</th>
+                    <th class="num">Wave Height (m)</th>
+                    <th class="num">Wave Period (s)</th>
+                    <th class="num">Current (km/h)</th>
+                    <th>Thermal Status</th>
+                  </tr>
+                </thead>
+                <tbody id="oceanTableBody">
+                  <tr><td colspan="7" class="table-empty">Loading live marine telemetry…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="domainWater" hidden>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Basin</th>
+                    <th>Crop Focus</th>
+                    <th class="num">Temp (°C)</th>
+                    <th class="num">Precip (mm/d)</th>
+                    <th class="num">ET₀ (mm/d)</th>
+                    <th class="num">Balance (mm)</th>
+                    <th class="num">Soil Moisture</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="agroTableBody">
+                  <tr><td colspan="8" class="table-empty">Loading live watershed &amp; agricultural readings…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="domainCompare" hidden>
+            <div class="compare-controls">
+              <div class="field">
+                <label for="compareLeft">Primary Station / Basin</label>
+                <select id="compareLeft" class="input-clean"></select>
+              </div>
+              <div class="field">
+                <label for="compareRight">Comparison Station / Basin</label>
+                <select id="compareRight" class="input-clean"></select>
+              </div>
+            </div>
+            <div class="compare-grid" id="compareOutput"></div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- Predictions -->
+    <!-- Multi-Horizon Predictive Intelligence -->
     <section class="section" id="predictions">
       <div class="container">
-        <p class="eyebrow">04 · FORECASTING</p>
-        <h2 class="section-title">Predictive Intelligence</h2>
-        <p class="section-desc">Horizon forecasts for climate, water, fire, agriculture and extreme events.</p>
-
-        <div class="pred-controls">
-          <button class="chip active" data-horizon="7d">7 Days</button>
-          <button class="chip" data-horizon="30d">30 Days</button>
-          <button class="chip" data-horizon="90d">90 Days</button>
-          <button class="chip" data-horizon="1y">1 Year</button>
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">03. Forecasting</p>
+            <h2 class="section-title">Predictive Horizon Intelligence</h2>
+            <p class="section-desc">
+              Illustrative multi-horizon planning baselines for climate, water, wildfire, and agricultural risk across four decision windows (distinct from live feeds above).
+            </p>
+          </div>
+          <div class="segmented" id="horizonTabs" role="tablist" aria-label="Forecast horizon">
+            <button type="button" class="seg-btn active" data-horizon="7d">7 Days</button>
+            <button type="button" class="seg-btn" data-horizon="30d">30 Days</button>
+            <button type="button" class="seg-btn" data-horizon="90d">90 Days</button>
+            <button type="button" class="seg-btn" data-horizon="1y">1 Year</button>
+          </div>
         </div>
 
-        <div class="pred-grid" id="predGrid">
-          <!-- JS -->
+        <div class="forecast-layout">
+          <div class="chart-card" id="trajectoryChart"></div>
+          <div class="pred-grid" id="predGrid"></div>
         </div>
       </div>
     </section>
 
-    <!-- Alerts / Scenarios -->
-    <section class="section section-alt" id="alerts">
+    <!-- 12 Specialist Planetary Intelligence Agents -->
+    <section class="section section-alt" id="agents">
       <div class="container">
-        <p class="eyebrow">05 · SCENARIO ENGINE</p>
-        <h2 class="section-title">What-If & Stress Scenarios</h2>
-        <div class="scenario-list" id="scenarioList"></div>
+        <p class="eyebrow">04. Specialist Intelligence</p>
+        <h2 class="section-title">12 Planetary Intelligence Agents</h2>
+        <p class="section-desc">
+          Modular specialist analysts grounded strictly in live Earth observation slices. Select any agent to review its inputs, scientific limitations, and generate a live intelligence brief.
+        </p>
+
+        <div class="agents-grid" id="agentsGrid"></div>
+
+        <div class="agent-workbench" id="agentWorkbench">
+          <div class="output-empty">Select a specialist agent above to inspect its mandate and run a live telemetry analysis.</div>
+        </div>
       </div>
     </section>
 
-    <!-- Intelligence Architecture -->
-    <section class="section" id="intelligence">
+    <!-- AI Scenario Stress Studio -->
+    <section class="section" id="scenarios">
       <div class="container">
-        <p class="eyebrow">06 · ARCHITECTURE</p>
-        <h2 class="section-title">Aero Nexus Intelligence Fabric</h2>
-        <p class="section-desc">Built on Cloud Dynasty design principles and Aero Nexus operational libraries.</p>
+        <p class="eyebrow">04. Scenario Studio</p>
+        <h2 class="section-title">What-If &amp; Stress Simulation</h2>
+        <p class="section-desc">
+          Configure regional climate anomalies and run a structured AI-powered cascading-risk simulation across water, fire, agriculture, health, and infrastructure.
+        </p>
+
+        <div class="preset-row" id="scenarioPresets"></div>
+
+        <div class="scenario-layout">
+          <form class="scenario-form" id="scenarioForm">
+            <div class="field">
+              <label for="scRegion">Target Region</label>
+              <select id="scRegion" class="input-clean">
+                <option value="South Asia (Indo-Gangetic Plain)">South Asia (Indo-Gangetic Plain)</option>
+                <option value="Western North America">Western North America</option>
+                <option value="Horn of Africa">Horn of Africa</option>
+                <option value="Mediterranean Basin">Mediterranean Basin</option>
+                <option value="Amazon Basin">Amazon Basin</option>
+                <option value="Lower Mekong Delta">Lower Mekong Delta</option>
+                <option value="Eastern Australia">Eastern Australia</option>
+                <option value="Arctic & Sub-Arctic">Arctic &amp; Sub-Arctic</option>
+              </select>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="scHorizon">Forecast Horizon</label>
+                <select id="scHorizon" class="input-clean">
+                  <option value="7d">7 Days</option>
+                  <option value="30d">30 Days</option>
+                  <option value="90d" selected>90 Days</option>
+                  <option value="1y">1 Year</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="scHazard">Primary Hazard Focus</label>
+                <select id="scHazard" class="input-clean">
+                  <option value="Compound heat & drought">Compound heat &amp; drought</option>
+                  <option value="Wildfire & smoke cascade">Wildfire &amp; smoke cascade</option>
+                  <option value="Monsoon failure & water shortage">Monsoon failure &amp; water shortage</option>
+                  <option value="Extreme rainfall & flooding">Extreme rainfall &amp; flooding</option>
+                  <option value="Agricultural yield shock">Agricultural yield shock</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="slider-label">
+                <label for="scWarming">Warming Anomaly</label>
+                <span class="tabular slider-val" id="scWarmingVal">+2.0 °C</span>
+              </div>
+              <input type="range" id="scWarming" min="-1" max="5" step="0.1" value="2.0" />
+            </div>
+
+            <div class="field">
+              <div class="slider-label">
+                <label for="scPrecip">Precipitation Shift</label>
+                <span class="tabular slider-val" id="scPrecipVal">-25 %</span>
+              </div>
+              <input type="range" id="scPrecip" min="-70" max="80" step="5" value="-25" />
+            </div>
+
+            <div class="field">
+              <div class="slider-label">
+                <label for="scSoil">Soil Moisture Deficit</label>
+                <span class="tabular slider-val" id="scSoilVal">35 %</span>
+              </div>
+              <input type="range" id="scSoil" min="0" max="85" step="5" value="35" />
+            </div>
+
+            <div class="field">
+              <label for="scNotes">Additional Context (optional)</label>
+              <textarea id="scNotes" class="input-clean" rows="2" placeholder="e.g. Reservoir storage at 42% prior to peak irrigation season"></textarea>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn-primary" id="runScenarioBtn">Run Simulation</button>
+              <button type="button" class="btn-subtle" id="resetScenarioBtn">Reset</button>
+            </div>
+          </form>
+
+          <div class="scenario-output" id="scenarioOutput">
+            <div class="output-empty">
+              Select a preset or adjust the regional stress parameters, then click <strong>Run Simulation</strong> to generate a cascading impact analysis.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture -->
+    <section class="section" id="architecture">
+      <div class="container">
+        <p class="eyebrow">06. Architecture</p>
+        <h2 class="section-title">Planetary Intelligence Pipeline</h2>
+        <p class="section-desc">
+          Closed-loop operational flow turning continuous Earth observation into calibrated foresight and decision support.
+        </p>
 
         <div class="arch-grid">
           <div class="arch-card">
             <span class="arch-num">01</span>
             <h4>Observe</h4>
-            <p>Satellite, IoT, climate stations, ocean buoys, citizen sensors fused into continuous world state.</p>
+            <p>Satellite hazards, seismic networks, atmospheric stations, and surface sensors fused into a shared coordinate state.</p>
           </div>
           <div class="arch-card">
             <span class="arch-num">02</span>
             <h4>Model</h4>
-            <p>Physics-informed + AI world models for atmosphere, water cycle, vegetation, fire spread and urban heat.</p>
+            <p>Coupled representation across atmosphere, hydrosphere, biosphere, fire hazard, and human infrastructure exposure.</p>
           </div>
           <div class="arch-card">
             <span class="arch-num">03</span>
             <h4>Predict</h4>
-            <p>Multi-horizon forecasting with uncertainty quantification and early-warning thresholds.</p>
+            <p>Multi-horizon outlooks with explicit assumptions, physical drivers, and uncertainty boundaries.</p>
           </div>
           <div class="arch-card">
             <span class="arch-num">04</span>
             <h4>Decide</h4>
-            <p>Decision support for governments, cities, agriculture and emergency response.</p>
+            <p>Structured regional briefings for water utilities, emergency agencies, agriculture, and municipal planners.</p>
           </div>
           <div class="arch-card">
             <span class="arch-num">05</span>
             <h4>Act</h4>
-            <p>Orchestrated alerts, resource allocation recommendations and closed-loop feedback.</p>
+            <p>Prioritized mitigation actions linked directly to high-severity hazard corridors and exposed systems.</p>
           </div>
           <div class="arch-card">
             <span class="arch-num">06</span>
             <h4>Evolve</h4>
-            <p>Continuous learning from outcomes, model improvement and new capability synthesis.</p>
+            <p>Continuous recalibration as new satellite observations and real-world response outcomes arrive.</p>
           </div>
         </div>
-      </div>
-    </section>
-
-    <!-- About / Identity -->
-    <section class="section section-dark" id="about">
-      <div class="container">
-        <p class="eyebrow">07 · THE DYNASTY</p>
-        <h2 class="section-title">Cloud Dynasty Identity</h2>
-        <blockquote class="manifesto">
-          WE WERE NEVER MADE TO FIT THE SKY.<br />
-          We were made to redefine infinity.
-        </blockquote>
-        <p class="about-text">
-          INFINITY EARTHOS is a Cloud Dynasty initiative. It embodies Eternal Luxury × Celestial Futurism ×
-          Architectural Minimalism × Digital Sovereignty. The system is designed as a unified planetary
-          intelligence that helps humanity understand and protect Earth.
-        </p>
-        <div class="pillars">
-          <div class="pillar"><strong>Eternal</strong> — Timeless architecture</div>
-          <div class="pillar"><strong>Celestial</strong> — Cosmic depth & scale</div>
-          <div class="pillar"><strong>Sovereign</strong> — Authoritative intelligence</div>
-          <div class="pillar"><strong>Intelligent</strong> — Precision & clarity</div>
-        </div>
-        <p class="tagline-final">CLOUD DYNASTY — BEYOND BOUNDARIES. BEYOND TIME.</p>
       </div>
     </section>
   </main>
 
   <footer class="cd-footer">
-    <div class="container">
-      <div class="footer-brand">
-        <span class="logo-mark">∞</span>
-        <span>CLOUD DYNASTY</span>
-      </div>
-      <p class="footer-copy">INFINITY EARTHOS · The Planet's Digital Brain · Prototype v1.0</p>
-      <p class="footer-note">Built with Aero Nexus libraries · Design system: Cloud Dynasty Architecture</p>
+    <div class="container footer-inner">
+      <span class="footer-brand">Infinity EarthOS</span>
+      <p class="footer-copy">Cloud Dynasty · Planetary Digital Twin · Beyond Boundaries. Beyond Time.</p>
+      <p class="footer-note">Data sources: NASA EONET · USGS Earthquake Hazards · Open-Meteo</p>
     </div>
   </footer>
 
