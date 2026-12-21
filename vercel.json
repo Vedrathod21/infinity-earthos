@@ -1,18 +1,11 @@
 {
   "version": 2,
-  "outputDirectory": "public",
   "functions": {
-    "api/index.js": {
-      "includeFiles": "{node_modules/world-atlas/countries-110m.json,server/**,server.js}",
+    "server.js": {
+      "includeFiles": "{node_modules/world-atlas/countries-110m.json,server/**}",
       "maxDuration": 30
     }
   },
-  "rewrites": [
-    {
-      "source": "/api/(.*)",
-      "destination": "/api/index.js"
-    }
-  ],
   "headers": [
     {
       "source": "/(.*)",
